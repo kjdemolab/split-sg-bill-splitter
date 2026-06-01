@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="SplitSG is a simple Singapore-style bill splitter for service charge, GST, tips, and per-person totals." />
+  <title>SplitSG — Singapore Bill Splitter</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #fffaf0;
+      --surface-strong: #fff4d8;
+      --text: #1d1b16;
+      --muted: #696354;
+      --line: #e8dcc6;
+      --accent: #dd6b20;
+      --accent-dark: #a9470e;
+      --good: #0f766e;
+      --shadow: 0 24px 70px rgba(86, 61, 25, 0.18);
+      --radius: 26px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(255, 214, 102, 0.45), transparent 34rem),
+        radial-gradient(circle at bottom right, rgba(221, 107, 32, 0.22), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 54px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      font-size: 1.25rem;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #f97316, #facc15);
+      box-shadow: 0 16px 35px rgba(234, 88, 12, 0.26);
+    }
+
+    .hero {
+      margin-top: 28px;
+      max-width: 760px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent-dark);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 7vw, 5.6rem);
+      line-height: 0.95;
+      letter-spacing: -0.08em;
+      max-width: 900px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      max-width: 640px;
+      margin: 18px 0 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 240, 0.72);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      box-shadow: 0 12px 28px rgba(86, 61, 25, 0.08);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 0.82fr;
+      gap: 20px;
+      align-items: start;
+      margin-top: 28px;
+    }
+
+    .card {
+      background: rgba(255, 250, 240, 0.92);
+      border: 1px solid rgba(232, 220, 198, 0.9);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 24px 24px 0;
+    }
+
+    .card-header h2,
+    .history h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.03em;
+    }
+
+    .card-header p,
+    .history p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    form {
+      padding: 22px 24px 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-weight: 760;
+      font-size: 0.9rem;
+      letter-spacing: -0.01em;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: -3px;
+    }
+
+    input, select {
+      width: 100%;
+      min-height: 50px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 14px;
+      background: #fffdf7;
+      color: var(--text);
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(221, 107, 32, 0.65);
+      box-shadow: 0 0 0 4px rgba(221, 107, 32, 0.13);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fffdf7;
+    }
+
+    .segmented label {
+      cursor: pointer;
+      display: grid;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented span {
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 8px;
+      transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .segmented input:checked + span {
+      background: var(--text);
+      color: white;
+      box-shadow: 0 12px 22px rgba(29, 27, 22, 0.16);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .button {
+      border: 0;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-weight: 820;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .button:active {
+      transform: translateY(1px);
+    }
+
+    .button.primary {
+      color: white;
+      background: linear-gradient(135deg, #dd6b20, #c2410c);
+      box-shadow: 0 16px 32px rgba(194, 65, 12, 0.25);
+    }
+
+    .button.primary:hover {
+      box-shadow: 0 18px 38px rgba(194, 65, 12, 0.31);
+      transform: translateY(-1px);
+    }
+
+    .button.secondary {
+      background: #fffdf7;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .button.secondary:hover {
+      background: var(--surface-strong);
+    }
+
+    .result {
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .big-number {
+      background: linear-gradient(135deg, #1d1b16, #3a3024);
+      color: white;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 28px 62px rgba(29, 27, 22, 0.26);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .big-number::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      background: rgba(250, 204, 21, 0.12);
+      border-radius: 50%;
+      right: -60px;
+      top: -70px;
+    }
+
+    .big-number span {
+      display: block;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.92rem;
+      font-weight: 720;
+      position: relative;
+      z-index: 1;
+    }
+
+    .big-number strong {
+      display: block;
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      letter-spacing: -0.08em;
+      line-height: 1;
+      margin-top: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .big-number small {
+      display: block;
+      color: rgba(255, 255, 255, 0.72);
+      margin-top: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+      background: #fffdf7;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: block;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.28rem;
+      letter-spacing: -0.04em;
+      margin-top: 3px;
+    }
+
+    .breakdown {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      background: #fffdf7;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .row:last-child {
+      border-bottom: 0;
+    }
+
+    .row span:first-child {
+      color: var(--muted);
+    }
+
+    .row strong {
+      white-space: nowrap;
+    }
+
+    .notice {
+      display: none;
+      border-radius: 18px;
+      padding: 13px 14px;
+      background: rgba(15, 118, 110, 0.11);
+      border: 1px solid rgba(15, 118, 110, 0.2);
+      color: var(--good);
+      font-weight: 760;
+      font-size: 0.9rem;
+    }
+
+    .notice.show {
+      display: block;
+    }
+
+    .history {
+      margin-top: 20px;
+      padding: 22px;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .history-item {
+      border: 1px solid var(--line);
+      background: #fffdf7;
+      border-radius: 18px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .history-item strong {
+      letter-spacing: -0.03em;
+    }
+
+    .history-item small {
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      header {
+        grid-template-columns: 1fr;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        width: min(100% - 20px, 1120px);
+        padding-top: 22px;
+      }
+
+      .field-grid,
+      .stats,
+      .segmented {
+        grid-template-columns: 1fr;
+      }
+
+      .card-header,
+      form,
+      .result,
+      .history {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .actions .button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <div class="brand" aria-label="SplitSG app">
+          <div class="logo" aria-hidden="true">🥢</div>
+          <span>SplitSG</span>
+        </div>
+        <section class="hero">
+          <p class="eyebrow">Singapore-style bill math</p>
+          <h1>Split makan bills without mental gymnastics.</h1>
+          <p>Enter a subtotal or final bill, add service charge, GST, optional tip, and instantly see a clean per-person split.</p>
+        </section>
+      </div>
+      <div class="pill" title="Everything runs locally in your browser.">⚡ No sign-up · No backend</div>
+    </header>
+
+    <section class="grid" aria-label="Bill splitter calculator">
+      <article class="card">
+        <div class="card-header">
+          <h2>Bill details</h2>
+          <p>Defaults are editable, so this works for hawker meals, restaurants, cafés, and overseas bills too.</p>
+        </div>
+
+        <form id="billForm">
+          <div class="field">
+            <label>What does your bill amount represent?</label>
+            <div class="segmented" role="radiogroup" aria-label="Bill amount mode">
+              <label>
+                <input type="radio" name="amountMode" value="subtotal" checked />
+                <span>Subtotal before charges</span>
+              </label>
+              <label>
+                <input type="radio" name="amountMode" value="total" />
+                <span>Final amount already shown</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="amount">Bill amount</label>
+              <input id="amount" inputmode="decimal" type="number" min="0" step="0.01" value="88.00" required />
+              <div class="hint">Use the amount before charges or final total based on your selection.</div>
+            </div>
+            <div class="field">
+              <label for="people">People splitting</label>
+              <input id="people" inputmode="numeric" type="number" min="1" step="1" value="4" required />
+              <div class="hint">Everyone pays an equal share.</div>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="service">Service charge %</label>
+              <input id="service" inputmode="decimal" type="number" min="0" step="0.1" value="10" />
+            </div>
+            <div class="field">
+              <label for="gst">GST / tax %</label>
+              <input id="gst" inputmode="decimal" type="number" min="0" step="0.1" value="9" />
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="tip">Extra tip / adjustment</label>
+              <input id="tip" inputmode="decimal" type="number" min="0" step="0.01" value="0" />
+              <div class="hint">Optional amount added after service and GST.</div>
+            </div>
+            <div class="field">
+              <label for="rounding">Round each share</label>
+              <select id="rounding">
+                <option value="0">No rounding</option>
+                <option value="0.05">Nearest $0.05</option>
+                <option value="0.10">Nearest $0.10</option>
+                <option value="1">Nearest $1</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="button primary" type="submit">Calculate split</button>
+            <button class="button secondary" type="button" id="copyButton">Copy summary</button>
+            <button class="button secondary" type="reset">Reset</button>
+          </div>
+        </form>
+      </article>
+
+      <aside class="card result" aria-live="polite">
+        <div class="big-number">
+          <span>Each person pays</span>
+          <strong id="perPerson">$0.00</strong>
+          <small id="roundingNote">Before rounding adjustment.</small>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <span>Total bill</span>
+            <strong id="totalBill">$0.00</strong>
+          </div>
+          <div class="stat">
+            <span>People</span>
+            <strong id="peopleOut">4</strong>
+          </div>
+        </div>
+
+        <div class="breakdown" aria-label="Bill breakdown">
+          <div class="row"><span>Subtotal</span><strong id="subtotalOut">$0.00</strong></div>
+          <div class="row"><span>Service charge</span><strong id="serviceOut">$0.00</strong></div>
+          <div class="row"><span>GST / tax</span><strong id="gstOut">$0.00</strong></div>
+          <div class="row"><span>Tip / adjustment</span><strong id="tipOut">$0.00</strong></div>
+          <div class="row"><span>Rounding difference</span><strong id="roundingOut">$0.00</strong></div>
+        </div>
+
+        <div class="notice" id="notice">Copied to clipboard.</div>
+      </aside>
+    </section>
+
+    <section class="card history" aria-label="Recent splits">
+      <h2>Recent splits</h2>
+      <p>Your last five calculations are stored only in this browser.</p>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <footer>
+      GST, service charge, and rounding rules can vary by merchant. Check your receipt and adjust the fields before paying.
+    </footer>
+  </main>
+
+  <script>
+    const currency = new Intl.NumberFormat('en-SG', {
+      style: 'currency',
+      currency: 'SGD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const form = document.querySelector('#billForm');
+    const notice = document.querySelector('#notice');
+    const historyList = document.querySelector('#historyList');
+    const copyButton = document.querySelector('#copyButton');
+    const fields = {
+      amount: document.querySelector('#amount'),
+      people: document.querySelector('#people'),
+      service: document.querySelector('#service'),
+      gst: document.querySelector('#gst'),
+      tip: document.querySelector('#tip'),
+      rounding: document.querySelector('#rounding'),
+      perPerson: document.querySelector('#perPerson'),
+      totalBill: document.querySelector('#totalBill'),
+      peopleOut: document.querySelector('#peopleOut'),
+      subtotalOut: document.querySelector('#subtotalOut'),
+      serviceOut: document.querySelector('#serviceOut'),
+      gstOut: document.querySelector('#gstOut'),
+      tipOut: document.querySelector('#tipOut'),
+      roundingOut: document.querySelector('#roundingOut'),
+      roundingNote: document.querySelector('#roundingNote')
+    };
+
+    const STORAGE_KEY = 'splitsg-history-v1';
+    let latest = null;
+
+    function numberFrom(value, fallback = 0) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+    }
+
+    function amountMode() {
+      return new FormData(form).get('amountMode');
+    }
+
+    function roundTo(value, increment) {
+      if (!increment) return value;
+      return Math.round(value / increment) * increment;
+    }
+
+    function calculate() {
+      const amount = numberFrom(fields.amount.value);
+      const people = Math.max(1, Math.floor(numberFrom(fields.people.value, 1)));
+      const serviceRate = numberFrom(fields.service.value) / 100;
+      const gstRate = numberFrom(fields.gst.value) / 100;
+      const tip = numberFrom(fields.tip.value);
+      const roundingIncrement = numberFrom(fields.rounding.value);
+
+      let subtotal = amount;
+      let serviceCharge = subtotal * serviceRate;
+      let gst = (subtotal + serviceCharge) * gstRate;
+      let total = subtotal + serviceCharge + gst + tip;
+
+      if (amountMode() === 'total') {
+        const divisor = (1 + serviceRate) * (1 + gstRate);
+        subtotal = divisor > 0 ? amount / divisor : amount;
+        serviceCharge = subtotal * serviceRate;
+        gst = (subtotal + serviceCharge) * gstRate;
+        total = amount + tip;
+      }
+
+      const unroundedShare = total / people;
+      const perPerson = roundTo(unroundedShare, roundingIncrement);
+      const roundingDifference = perPerson * people - total;
+
+      return {
+        mode: amountMode(),
+        amount,
+        people,
+        serviceRate,
+        gstRate,
+        tip,
+        subtotal,
+        serviceCharge,
+        gst,
+        total,
+        unroundedShare,
+        perPerson,
+        roundingDifference,
+        roundingIncrement,
+        createdAt: new Date().toISOString()
+      };
+    }
+
+    function format(value) {
+      return currency.format(Math.abs(value) < 0.005 ? 0 : value);
+    }
+
+    function updateResult(result) {
+      latest = result;
+      fields.perPerson.textContent = format(result.perPerson);
+      fields.totalBill.textContent = format(result.total);
+      fields.peopleOut.textContent = String(result.people);
+      fields.subtotalOut.textContent = format(result.subtotal);
+      fields.serviceOut.textContent = format(result.serviceCharge);
+      fields.gstOut.textContent = format(result.gst);
+      fields.tipOut.textContent = format(result.tip);
+      fields.roundingOut.textContent = format(result.roundingDifference);
+
+      if (result.roundingIncrement) {
+        const direction = result.roundingDifference >= 0 ? 'extra collected' : 'short of total';
+        fields.roundingNote.textContent = `Rounded from ${format(result.unroundedShare)} · ${format(Math.abs(result.roundingDifference))} ${direction}.`;
+      } else {
+        fields.roundingNote.textContent = 'Exact split with no rounding adjustment.';
+      }
+    }
+
+    function readHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveHistory(result) {
+      const history = readHistory();
+      const slim = {
+        createdAt: result.createdAt,
+        total: result.total,
+        perPerson: result.perPerson,
+        people: result.people,
+        mode: result.mode
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([slim, ...history].slice(0, 5)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = readHistory();
+      historyList.innerHTML = '';
+
+      if (!history.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No saved splits yet. Calculate one to start your list.';
+        historyList.appendChild(empty);
+        return;
+      }
+
+      for (const item of history) {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+
+        const detail = document.createElement('div');
+        detail.innerHTML = `<strong>${format(item.perPerson)} each</strong><small>${format(item.total)} total · ${item.people} people · ${new Date(item.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</small>`;
+
+        const mode = document.createElement('small');
+        mode.textContent = item.mode === 'total' ? 'final bill' : 'subtotal';
+
+        row.append(detail, mode);
+        historyList.appendChild(row);
+      }
+    }
+
+    function summaryText(result) {
+      return [
+        'SplitSG bill split',
+        `Total: ${format(result.total)}`,
+        `People: ${result.people}`,
+        `Each: ${format(result.perPerson)}`,
+        `Subtotal: ${format(result.subtotal)}`,
+        `Service: ${format(result.serviceCharge)}`,
+        `GST / tax: ${format(result.gst)}`,
+        `Tip / adjustment: ${format(result.tip)}`,
+        `Rounding difference: ${format(result.roundingDifference)}`
+      ].join('\n');
+    }
+
+    async function copySummary() {
+      if (!latest) updateResult(calculate());
+      const text = summaryText(latest);
+      try {
+        await navigator.clipboard.writeText(text);
+        notice.textContent = 'Copied to clipboard.';
+      } catch (error) {
+        notice.textContent = 'Copy unavailable. Select the result and copy manually.';
+      }
+      notice.classList.add('show');
+      window.setTimeout(() => notice.classList.remove('show'), 2200);
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const result = calculate();
+      updateResult(result);
+      saveHistory(result);
+    });
+
+    form.addEventListener('input', () => updateResult(calculate()));
+    form.addEventListener('change', () => updateResult(calculate()));
+    form.addEventListener('reset', () => {
+      window.setTimeout(() => {
+        document.querySelector('input[name="amountMode"][value="subtotal"]').checked = true;
+        updateResult(calculate());
+      }, 0);
+    });
+    copyButton.addEventListener('click', copySummary);
+
+    updateResult(calculate());
+    renderHistory();
+  </script>
+</body>
+</html>
